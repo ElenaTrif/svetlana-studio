@@ -66,6 +66,13 @@ export default function AdminPage() {
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  // Ссылка-приглашение или восстановления пароля из письма Supabase:
+  // сессия уже установлена, но пароль ещё нужно задать.
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [repeatPassword, setRepeatPassword] = useState("");
+  const [showReset, setShowReset] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
 
   const loadAll = useCallback(async () => {
     const [cats, servs, phots, revs, ann] = await Promise.all([
@@ -95,11 +102,27 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
+    // Приглашение приходит как /admin#access_token=...&type=invite,
+    // восстановление — type=recovery. Тип читаем из hash сразу, пока
+    // supabase-js не убрал его из адресной строки после установки сессии.
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const linkType = hashParams.get("type");
+    if (linkType === "invite" || linkType === "recovery") {
+      setNeedsPassword(true);
+    }
+    const linkError = hashParams.get("error_description");
+    if (linkError) {
+      setMessage({
+        type: "error",
+        text: "Ссылка из письма недействительна или её срок истёк. Запросите новое письмо через «Забыли пароль?» ниже или попросите Елену отправить приглашение ещё раз.",
+      });
+    }
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user || null);
       setAuthChecked(true);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setNeedsPassword(true);
       setUser(session?.user || null);
       setAuthChecked(true);
     });
@@ -161,7 +184,7 @@ export default function AdminPage() {
     if (error) {
       setMessage({
         type: "error",
-        text: "Не удалось войти. Проверьте email и пароль. Если пароль забыт, его сбрасывает Елена в Supabase (Authentication → Users).",
+        text: "Не удалось войти. Проверьте email и пароль. Если пароль забыт, нажмите «Забыли пароль?» ниже — придёт письмо со ссылкой.",
       });
     }
   }
@@ -170,7 +193,62 @@ export default function AdminPage() {
     await supabase.auth.signOut();
     setUser(null);
     setIsAdmin(null);
+    setNeedsPassword(false);
     setMessage(null);
+  }
+
+  async function handleSetPassword(event) {
+    event.preventDefault();
+    if (newPassword.length < 8) {
+      setMessage({ type: "error", text: "Пароль должен быть не короче 8 символов." });
+      return;
+    }
+    if (newPassword !== repeatPassword) {
+      setMessage({ type: "error", text: "Пароли не совпадают. Введите одинаковый пароль в оба поля." });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setBusy(false);
+    if (error) {
+      setMessage({
+        type: "error",
+        text: `Не удалось задать пароль: ${error.message}. Возможно, срок ссылки истёк — запросите новое письмо через «Забыли пароль?» на экране входа.`,
+      });
+      return;
+    }
+    setNewPassword("");
+    setRepeatPassword("");
+    setNeedsPassword(false);
+    // Убираем токены ссылки из адресной строки.
+    window.history.replaceState(null, "", window.location.pathname);
+    setMessage({
+      type: "ok",
+      text: "Пароль задан. Теперь вы в админке; в следующий раз входите с этим email и паролем.",
+    });
+  }
+
+  async function handleResetPassword(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
+      redirectTo: `${window.location.origin}/admin`,
+    });
+    setBusy(false);
+    if (error) {
+      setMessage({
+        type: "error",
+        text: "Не удалось отправить письмо. Проверьте адрес и попробуйте ещё раз через минуту.",
+      });
+      return;
+    }
+    setShowReset(false);
+    setMessage({
+      type: "ok",
+      text: "Если такой аккаунт есть, письмо со ссылкой для задания нового пароля уже отправлено. Проверьте почту, в том числе папку «Спам».",
+    });
   }
 
   // ---- общие операции -------------------------------------------------
@@ -282,6 +360,91 @@ export default function AdminPage() {
             <button className={styles.btnPrimary} type="submit" disabled={busy}>
               {busy ? "Входим…" : "Войти"}
             </button>
+            <button
+              className={styles.btnGhost}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setResetEmail(loginEmail);
+                setShowReset((value) => !value);
+                setMessage(null);
+              }}
+            >
+              Забыли пароль?
+            </button>
+          </div>
+        </form>
+        {showReset && (
+          <form className={styles.card} onSubmit={handleResetPassword}>
+            <p className={styles.subtitle}>
+              Укажите email, на который создан аккаунт, — придёт письмо со
+              ссылкой, по которой можно задать новый пароль.
+            </p>
+            <label className={styles.label} htmlFor="reset-email">Email</label>
+            <input
+              id="reset-email"
+              className={styles.input}
+              type="email"
+              autoComplete="username"
+              required
+              value={resetEmail}
+              onChange={(e) => setResetEmail(e.target.value)}
+            />
+            <div className={styles.buttons}>
+              <button className={styles.btnPrimary} type="submit" disabled={busy}>
+                {busy ? "Отправляем…" : "Отправить письмо"}
+              </button>
+            </div>
+          </form>
+        )}
+      </main>
+    );
+  }
+
+  // Открыта ссылка-приглашение или восстановления: сначала задать пароль,
+  // и только потом обычная проверка доступа в админку.
+  if (needsPassword) {
+    return (
+      <main className={styles.wrap}>
+        <h1 className={styles.title}>Админка Svetlana Studio</h1>
+        {message && (
+          <div className={message.type === "ok" ? styles.messageOk : styles.messageError} role="alert">
+            {message.text}
+          </div>
+        )}
+        <form className={styles.card} onSubmit={handleSetPassword}>
+          <div className={styles.cardTitle}>Задайте пароль</div>
+          <p className={styles.subtitle}>
+            Вы открыли ссылку из письма для аккаунта {user.email}. Придумайте
+            пароль, с которым будете входить в админку, — не короче 8 символов.
+            Никому его не сообщайте.
+          </p>
+          <label className={styles.label} htmlFor="new-password">Новый пароль</label>
+          <input
+            id="new-password"
+            className={styles.input}
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <label className={styles.label} htmlFor="repeat-password">Повторите пароль</label>
+          <input
+            id="repeat-password"
+            className={styles.input}
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={repeatPassword}
+            onChange={(e) => setRepeatPassword(e.target.value)}
+          />
+          <div className={styles.buttons}>
+            <button className={styles.btnPrimary} type="submit" disabled={busy}>
+              {busy ? "Сохраняем…" : "Задать пароль и войти"}
+            </button>
           </div>
         </form>
       </main>
@@ -301,6 +464,11 @@ export default function AdminPage() {
     return (
       <main className={styles.wrap}>
         <h1 className={styles.title}>Админка Svetlana Studio</h1>
+        {message && (
+          <div className={message.type === "ok" ? styles.messageOk : styles.messageError} role="alert">
+            {message.text}
+          </div>
+        )}
         <div className={styles.messageError} role="alert">
           Вы вошли как {user.email}, но этого email нет в списке администраторов
           (таблица <code className={styles.inline}>admin_users</code> в Supabase).
