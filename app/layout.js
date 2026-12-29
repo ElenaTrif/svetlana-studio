@@ -71,8 +71,8 @@ export default function RootLayout({ children }) {
               "latitude": 44.3533,
               "longitude": -1.0742
             },
-            "openingHours": "Mo-Fr 09:00-17:00",
-            "priceRange": "10€-50€",
+            "openingHours": "Mo-Fr 09:00-19:00",
+            "priceRange": "10€-60€",
             "serviceArea": {
               "@type": "Place",
               "name": "Ychoux, Parentis, Biscarrosse"
@@ -80,44 +80,7 @@ export default function RootLayout({ children }) {
             "sameAs": [
               "https://www.instagram.com/svetlana_studio40/?igsh=MTkwNzZqb3lzb283dg%3D%3D",
               "https://www.facebook.com/profile.php?id=100074753333531"
-             ],
-            "aggregateRating": {
-              "@type": "AggregateRating",
-              "ratingValue": "4.9",
-              "reviewCount": "57"
-            },
-            "review": [
-              {
-                "@type": "Review",
-                "author": {
-                  "@type": "Person",
-                  "name": "Claire"
-                },
-                "datePublished": "2024-11-12",
-                "reviewBody": "Service impeccable et résultat magnifique ! Merci Svetlana.",
-                "name": "Extension des cils",
-                "reviewRating": {
-                  "@type": "Rating",
-                  "ratingValue": "5",
-                  "bestRating": "5"
-                }
-              },
-              {
-                "@type": "Review",
-                "author": {
-                  "@type": "Person",
-                  "name": "Sophie L."
-                 },
-                "datePublished": "2024-10-28",
-                "reviewBody": "Les extensions de cils sont parfaites, je recommande vivement.",
-                "name": "Architecture des sourcils",
-                "reviewRating": {
-                  "@type": "Rating",
-                  "ratingValue": "5",
-                  "bestRating": "5"
-                }
-              }
-            ]
+             ]
           }
         ` }} />
 

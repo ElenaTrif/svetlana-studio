@@ -8,10 +8,14 @@ import Photos from "./photos/photos";
 import Contact from "./contact/contact";
 import styles from "./page.module.css";
 import Avis from "./avis/avis";
+import { usePublicData, formatPrice } from "../lib/usePublicData";
 
+const BOOKING_URL =
+  "https://booking.setmore.com/scheduleappointment/735eb74d-0c35-4462-8d0e-e8ccec04489b";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
+  const { categories, photos, reviews, announcement } = usePublicData();
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 1500);
@@ -56,7 +60,7 @@ export default function Home() {
         {/* CTA Section */}
         <div className={styles.ctas1} id="appointment">
           <a
-            href="https://booking.setmore.com/scheduleappointment/735eb74d-0c35-4462-8d0e-e8ccec04489b"
+            href={BOOKING_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={styles.primary}
@@ -66,97 +70,59 @@ export default function Home() {
           </a>
         </div>
 
-        <Avis />
+        {/* Optional promo / announcement, managed from /admin */}
+        {announcement && (
+          <section className={styles.announcement} aria-label="Offre en cours">
+            {announcement.title_fr && (
+              <h2 className={styles.announcementTitle}>{announcement.title_fr}</h2>
+            )}
+            {announcement.text_fr && (
+              <p className={styles.announcementText}>{announcement.text_fr}</p>
+            )}
+            {announcement.button_label_fr && announcement.button_url && (
+              <a
+                href={announcement.button_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.announcementButton}
+              >
+                {announcement.button_label_fr}
+              </a>
+            )}
+          </section>
+        )}
 
-        <Photos />
+        <Avis reviews={reviews} />
+
+        <Photos photos={photos} />
 
         {/* Section Tarifs */}
-
         <section className={styles.tarifsSection} id="tarifs">
           <h2 className={styles.tarifsTitle}>Nos Tarifs</h2>
 
-          <h3 className={styles.tarifsSubtitle}>POSES COMPLÈTES</h3>
-          <ul className={styles.tarifsText}>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>Classique 1D</em> – <strong>45 €</strong> – 120 min
-            </li>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>Pose mixte</em> – <strong>50 €</strong> – 120 min
-            </li>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>Effet mouillé</em> – <strong>50 €</strong> – 120 min
-            </li>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>Volume russe (3D à 5D)</em> – <strong>60 €</strong> – 120 min
-            </li>
-          </ul>
-
-          <h3 className={styles.tarifsSubtitle}>REMPLISSAGES CLASSIQUE</h3>
-          <ul className={styles.tarifsText}>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>2 semaines</em> – <strong>25 €</strong> – 60 min
-            </li>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>3 semaines</em> – <strong>35 €</strong> – 90 min
-            </li>
-          </ul>
-
-          <h3 className={styles.tarifsSubtitle}>REMPLISSAGES MIXTE</h3>
-          <ul className={styles.tarifsText}>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>2 semaines</em> – <strong>30 €</strong> – 90 min
-            </li>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>3 semaines</em> – <strong>40 €</strong> – 90 min
-            </li>
-          </ul>
-
-          <h3 className={styles.tarifsSubtitle}>REMPLISSAGES VOLUME RUSSE</h3>
-          <ul className={styles.tarifsText}>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>2 semaines</em> – <strong>35 €</strong> – 90 min
-            </li>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>3 semaines</em> – <strong>45 €</strong> – 120 min
-            </li>
-          </ul>
-
-          <h3 className={styles.tarifsSubtitle}>SOURCILS</h3>
-          <ul className={styles.tarifsText}>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>Mise en forme + teinture au henné</em> – <strong>30 €</strong> – 60 min
-            </li>
-          </ul>
-
-          <h3 className={styles.tarifsSubtitle}>AUTRES PRESTATIONS</h3>
-          <ul className={styles.tarifsText}>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>Dépose des extensions de cils</em> – <strong>10 €</strong> – 30 min
-            </li>
-            <li>
-              <span className={styles.bullet}>•</span>
-              <em style={{ textDecoration: 'underline' }}>Ajout de cils colorés ou de strass</em> – <strong>10 €</strong> – 20 min
-            </li>
-          </ul>
+          {categories.map((category) => (
+            <div key={category.id}>
+              <h3 className={styles.tarifsSubtitle}>{category.title_fr}</h3>
+              <ul className={styles.tarifsText}>
+                {category.services.map((service) => (
+                  <li key={service.id}>
+                    <span className={styles.bullet}>•</span>
+                    <em style={{ textDecoration: "underline" }}>{service.title_fr}</em>
+                    {" – "}
+                    <strong>{formatPrice(service.price_eur)}</strong>
+                    {service.duration_min ? ` – ${service.duration_min} min` : ""}
+                    {service.note_fr ? ` · ${service.note_fr}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
-
 
         {/* CTA Section */}
         <div className={styles.ctas} id="appointment">
           <a
-            href="https://booking.setmore.com/scheduleappointment/735eb74d-0c35-4462-8d0e-e8ccec04489b"
+            href={BOOKING_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={styles.primary}

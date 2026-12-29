@@ -294,3 +294,65 @@
   }
 }
 
+
+/* Optional promo / announcement block (managed from /admin) */
+.announcement {
+  max-width: 760px;
+  margin: 1.5rem auto 0;
+  padding: 1.5rem;
+  text-align: center;
+  background: #ffeff7;
+  border: 2px solid var(--button-background);
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  overflow-wrap: break-word;
+}
+
+.announcementTitle {
+  font-size: 1.6rem;
+  color: var(--highlight-color);
+  margin-bottom: 0.6rem;
+}
+
+.announcementText {
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: var(--foreground);
+  white-space: pre-line;
+}
+
+.announcementButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1rem;
+  padding: 0.8rem 1.8rem;
+  border-radius: 30px;
+  background-color: var(--button-background);
+  color: #fff;
+  font-weight: bold;
+  text-decoration: none;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+.announcementButton:hover {
+  background-color: #bf066c;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+  .announcement {
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+    padding: 1.1rem;
+  }
+
+  .announcementTitle {
+    font-size: 1.3rem;
+  }
+
+  .announcementText {
+    font-size: 1rem;
+  }
+}
