@@ -217,6 +217,22 @@ create policy gallery_admin_delete on storage.objects
   for delete to authenticated
   using (bucket_id = 'gallery' and public.is_admin());
 
+-- ------------------------------------------------------------------ grants
+-- Table-level privileges for the Data API roles. Without these GRANTs the
+-- API returns "permission denied for table ..." even though RLS policies
+-- exist: GRANT decides whether a role may touch the table at all, and the
+-- RLS policies above then restrict which rows it can see or change
+-- (public reads of visible rows only, writes only for is_admin()).
+grant usage on schema public to anon, authenticated;
+grant select on public.service_categories, public.services, public.gallery_photos, public.reviews, public.announcement to anon, authenticated;
+grant insert, update, delete on public.service_categories, public.services, public.gallery_photos, public.reviews, public.announcement to authenticated;
+grant select, insert, update, delete on public.admin_users to authenticated;
+
+-- The site and the admin only ever need SELECT/INSERT/UPDATE/DELETE under
+-- RLS. Revoke the extra privileges Supabase pre-grants on new tables so the
+-- API roles cannot create references/triggers or truncate these tables.
+revoke references, trigger, truncate on public.service_categories, public.services, public.gallery_photos, public.reviews, public.announcement, public.admin_users from anon, authenticated;
+
 -- ------------------------------------------------------------------- seed
 -- Current site content, copied 1-to-1 from the code (2026-12-29).
 insert into public.service_categories (id, title_fr, sort_order) values
