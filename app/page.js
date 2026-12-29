@@ -18,6 +18,27 @@ export default function Home() {
   const { categories, photos, reviews, announcement } = usePublicData();
 
   useEffect(() => {
+    // Письма Supabase (приглашение в админку, восстановление пароля)
+    // ведут на корень сайта с hash вида #access_token=...&type=invite,
+    // а форма задания пароля живёт на /admin. Перенаправляем туда,
+    // сохраняя hash целиком; истёкшие ссылки приходят с error в hash
+    // (часто без type) — их тоже отправляем в админку, где показывается
+    // понятная ошибка. Обычных посетителей и якоря (#tarifs и т.п.)
+    // это не затрагивает.
+    const hash = window.location.hash;
+    if (hash.length > 1) {
+      const params = new URLSearchParams(hash.replace(/^#/, ""));
+      const linkType = params.get("type");
+      if (
+        linkType === "invite" ||
+        linkType === "recovery" ||
+        params.has("error") ||
+        params.has("error_description")
+      ) {
+        window.location.replace("/admin" + hash);
+        return;
+      }
+    }
     const timer = setTimeout(() => setIsLoading(false), 1500);
     return () => clearTimeout(timer);
   }, []);
